@@ -1,8 +1,7 @@
 package com.example.testit;
 
+import com.example.testit.adapter.user.CurrentUserService;
 import com.example.testit.adapter.user.CurrentUserServiceFake;
-import com.example.testit.model.Status;
-import com.example.testit.model.Task;
 import com.example.testit.model.User;
 import com.example.testit.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -10,7 +9,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,26 +36,34 @@ class TaskControllerTest {
     @Autowired
     private CurrentUserServiceFake currentUserServiceFake;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     private Long userId;
+
+
 
     @BeforeEach
     void setUp() {
-        // Créer un utilisateur de test en DB
-        User user = new User("testuser");
+        User user = new User("pingoo", passwordEncoder.encode("12345"));
         userRepository.save(user);
+
         userId = user.getId();
-        // Set current user for auth
+
+
         currentUserServiceFake.setCurrent(userId);
     }
 
     @Test
+    @WithMockUser
     void getAllTasks_shouldReturnEmptyList_initially() throws Exception {
-        mockMvc.perform(get("/tasks"))
+        mockMvc.perform(get("/tasks").header("Authorization","Basic cGluZ29vOjEyMzQ1"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
     }
 
     @Test
+    @WithMockUser
     void createTask_shouldCreateTask() throws Exception {
         String taskJson = """
             {
@@ -59,20 +72,19 @@ class TaskControllerTest {
             }
             """;
 
-        mockMvc.perform(post("/tasks")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(taskJson))
+        mockMvc.perform(post("/tasks").header("Authorization","Basic cGluZ29vOjEyMzQ1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(taskJson))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Test Task"))
                 .andExpect(jsonPath("$.status").value("OUVERT"));
     }
 
     @Test
+    @WithMockUser
     void getTasksByUser_shouldReturnUserTasks() throws Exception {
-        mockMvc.perform(get("/tasks/user/{userId}", userId))
+        mockMvc.perform(get("/tasks/user/{userId}", userId).header("Authorization","Basic cGluZ29vOjEyMzQ1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
     }
-
-    // Pour startTask et finishTask, faudrait créer d'abord la tâche via API, mais pour simplifier.
 }
