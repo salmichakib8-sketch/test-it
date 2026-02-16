@@ -2,10 +2,18 @@ package com.example.testit.model;
 
 import jakarta.persistence.*;
 
+import com.example.testit.model.Role;
+
+
+
+
 @Entity
 @Table(name = "users")
 public class User {
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -31,6 +39,15 @@ public class User {
         this.username = username;
         this.password = password;
     }
+    public User(String username, String password, Role role) {
+        this.username = username;
+        this.password = password;
+        this.role = role;
+    }
+
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
+
 
 
     public void setId(Long id) {

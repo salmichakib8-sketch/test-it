@@ -2,6 +2,7 @@ package com.example.testit;
 
 import com.example.testit.adapter.user.CurrentUserService;
 import com.example.testit.adapter.user.CurrentUserServiceFake;
+import com.example.testit.model.Role;
 import com.example.testit.model.User;
 import com.example.testit.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,7 @@ class TaskControllerTest {
     @BeforeEach
     void setUp() {
         User user = new User("pingoo", passwordEncoder.encode("12345"));
+        user.setRole(Role.MANAGER);
         userRepository.save(user);
 
         userId = user.getId();
